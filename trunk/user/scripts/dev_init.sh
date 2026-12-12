@@ -63,6 +63,12 @@ if [ -f /etc_ro/openssl.cnf ]; then
 	cp -f /etc_ro/openssl.cnf /etc/ssl
 fi
 
+if [ -f /etc_ro/ssl/ca-certificates.crt ]; then
+	mkdir -p -m 755 /etc/ssl/certs
+	ln -sf /etc_ro/ssl/ca-certificates.crt /etc/ssl/cert.pem
+	ln -sf /etc_ro/ssl/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+fi
+
 # create symlinks
 ln -sf /home/root /home/admin
 ln -sf /proc/mounts /etc/mtab

@@ -51,7 +51,7 @@ configure:
 		--disable-libcurl-option \
 		--disable-threaded-resolver \
 		--without-gnutls \
-		--without-ca-bundle \
+		$(if $(filter y,$(LIBS_INCLUDE_CA_CERTS)),--with-ca-bundle=/etc/ssl/cert.pem,--without-ca-bundle) \
 		--without-libidn \
 		--without-libssh2 \
 		--without-krb4 \
