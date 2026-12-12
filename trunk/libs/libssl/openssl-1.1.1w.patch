@@ -1,17 +1,7 @@
-From ba2fe646f2d9104a18b066e43582154049e9ffcb Mon Sep 17 00:00:00 2001
-From: Eneas U de Queiroz <cote2004-github@yahoo.com>
-Date: Thu, 27 Sep 2018 08:34:38 -0300
-Subject: Do not build tests and fuzz directories
-
-This shortens build time.
-
-Signed-off-by: Eneas U de Queiroz <cote2004-github@yahoo.com>
-
-diff --git a/Configure b/Configure
-index 74d057c219..5813e9f8fe 100755
---- a/Configure
-+++ b/Configure
-@@ -318,7 +318,7 @@ my $auto_threads=1;    # enable threads automatically? true by default
+diff -ruN a/Configure b/Configure
+--- a/Configure	2023-09-11 14:08:11.000000000 +0000
++++ b/Configure	2026-12-12 10:56:09.685794474 +0000
+@@ -318,7 +318,7 @@
  my $default_ranlib;
  
  # Top level directories to build
@@ -20,7 +10,7 @@ index 74d057c219..5813e9f8fe 100755
  # crypto/ subdirectories to build
  $config{sdirs} = [
      "objects",
-@@ -330,7 +330,7 @@ $config{sdirs} = [
+@@ -330,7 +330,7 @@
      "cms", "ts", "srp", "cmac", "ct", "async", "kdf", "store"
      ];
  # test/ subdirectories to build
@@ -29,21 +19,10 @@ index 74d057c219..5813e9f8fe 100755
  
  # Known TLS and DTLS protocols
  my @tls = qw(ssl3 tls1 tls1_1 tls1_2 tls1_3);
-From 4ad8f2fe6bf3b91df7904fcbe960e5fdfca36336 Mon Sep 17 00:00:00 2001
-From: Eneas U de Queiroz <cote2004-github@yahoo.com>
-Date: Thu, 27 Sep 2018 08:31:38 -0300
-Subject: Avoid exposing build directories
-
-The CFLAGS contain the build directories, and are shown by calling
-OpenSSL_version(OPENSSL_CFLAGS), or running openssl version -a
-
-Signed-off-by: Eneas U de Queiroz <cote2004-github@yahoo.com>
-
-diff --git a/crypto/build.info b/crypto/build.info
-index 2c619c62e8..893128345a 100644
---- a/crypto/build.info
-+++ b/crypto/build.info
-@@ -10,7 +10,7 @@ EXTRA=  ../ms/uplink-x86.pl ../ms/uplink.c ../ms/applink.c \
+diff -ruN a/crypto/build.info b/crypto/build.info
+--- a/crypto/build.info	2023-09-11 14:08:11.000000000 +0000
++++ b/crypto/build.info	2026-12-12 10:56:09.686062935 +0000
+@@ -10,7 +10,7 @@
          ppccpuid.pl pariscid.pl alphacpuid.pl arm64cpuid.pl armv4cpuid.pl
  
  DEPEND[cversion.o]=buildinf.h
@@ -52,27 +31,10 @@ index 2c619c62e8..893128345a 100644
  DEPEND[buildinf.h]=../configdata.pm
  
  GENERATE[uplink-x86.s]=../ms/uplink-x86.pl $(PERLASM_SCHEME)
-From 4f7ab2040bb71f03a8f8388911144559aa2a5b60 Mon Sep 17 00:00:00 2001
-From: Eneas U de Queiroz <cote2004-github@yahoo.com>
-Date: Thu, 27 Sep 2018 08:44:39 -0300
-Subject: Add OPENSSL_PREFER_CHACHA_OVER_GCM option
-
-This enables a compile-time option to prefer ChaCha20-Poly1305 over
-AES-GCM in the openssl default ciphersuite, which is useful in systems
-without AES specific CPU instructions.
-OPENSSL_PREFER_CHACHA_OVER_GCM must be defined to enable it.
-
-Note that this does not have the same effect as the
-SL_OP_PRIORITIZE_CHACHA option, which prioritizes ChaCha20-Poly1305 only
-when the client has it on top of its ciphersuite preference.
-
-Signed-off-by: Eneas U de Queiroz <cote2004-github@yahoo.com>
-
-diff --git a/include/openssl/ssl.h b/include/openssl/ssl.h
-index 6724ccf2d2..96d959427e 100644
---- a/include/openssl/ssl.h
-+++ b/include/openssl/ssl.h
-@@ -173,9 +173,15 @@ extern "C" {
+diff -ruN a/include/openssl/ssl.h b/include/openssl/ssl.h
+--- a/include/openssl/ssl.h	2023-09-11 14:08:11.000000000 +0000
++++ b/include/openssl/ssl.h	2026-12-12 10:56:09.686401136 +0000
+@@ -173,9 +173,15 @@
  # define SSL_DEFAULT_CIPHER_LIST "ALL:!COMPLEMENTOFDEFAULT:!eNULL"
  /* This is the default set of TLSv1.3 ciphersuites */
  # if !defined(OPENSSL_NO_CHACHA) && !defined(OPENSSL_NO_POLY1305)
@@ -91,11 +53,10 @@ index 6724ccf2d2..96d959427e 100644
  # else
  #  define TLS_DEFAULT_CIPHERSUITES "TLS_AES_256_GCM_SHA384:" \
                                     "TLS_AES_128_GCM_SHA256"
-diff --git a/ssl/ssl_ciph.c b/ssl/ssl_ciph.c
-index 27a1b2ec68..7039811323 100644
---- a/ssl/ssl_ciph.c
-+++ b/ssl/ssl_ciph.c
-@@ -1467,11 +1467,29 @@ STACK_OF(SSL_CIPHER) *ssl_create_cipher_list(const SSL_METHOD *ssl_method,
+diff -ruN a/ssl/ssl_ciph.c b/ssl/ssl_ciph.c
+--- a/ssl/ssl_ciph.c	2023-09-11 14:08:11.000000000 +0000
++++ b/ssl/ssl_ciph.c	2026-12-12 10:56:09.686724740 +0000
+@@ -1465,11 +1465,29 @@
      ssl_cipher_apply_rule(0, SSL_kECDHE, 0, 0, 0, 0, 0, CIPHER_DEL, -1, &head,
                            &tail);
  
@@ -125,7 +86,7 @@ index 27a1b2ec68..7039811323 100644
  
      /*
       * ...and generally, our preferred cipher is AES.
-@@ -1527,7 +1545,7 @@ STACK_OF(SSL_CIPHER) *ssl_create_cipher_list(const SSL_METHOD *ssl_method,
+@@ -1525,7 +1543,7 @@
       * Within each group, ciphers remain sorted by strength and previous
       * preference, i.e.,
       * 1) ECDHE > DHE
