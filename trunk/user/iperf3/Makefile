@@ -1,5 +1,5 @@
-SRC_NAME = iperf-3.7
-SRC_URL = https://downloads.es.net/pub/iperf/iperf-3.7.tar.gz
+SRC_NAME = iperf-3.22.1
+SRC_URL = https://github.com/esnet/iperf/releases/download/3.22.1/$(SRC_NAME).tar.gz
 THISDIR = $(shell pwd)
 
 all: download_test extract_test config_test
@@ -24,6 +24,7 @@ config_test:
 
 configure:
 	( cd $(SRC_NAME) ; \
+	LIBS="$$( $(CC) -print-file-name=libatomic.a )" \
 	./configure \
 		--prefix=/usr \
 		--disable-profiling \
