@@ -1,4 +1,6 @@
-SRC_NAME=dropbear-202X.XX
+SRC_NAME=dropbear-2026.95
+SRC_URL=https://matt.ucc.asn.au/dropbear/releases/$(SRC_NAME).tar.bz2
+THISDIR = $(shell pwd)
 
 ifeq ($(CONFIG_FIRMWARE_INCLUDE_SFTP),y)
 COPT=-DSFTPSERVER_PATH=\"/usr/libexec/sftp-server\"
@@ -11,8 +13,19 @@ endif
 CFLAGS+=$(COPT) -ffunction-sections -fdata-sections
 LDFLAGS += -Wl,--gc-sections
 
-all: config_test
+all: download_test extract_test config_test
 	$(MAKE) -j$(HOST_NCPU) -C $(SRC_NAME) PROGRAMS="dropbear dbclient dropbearkey dropbearconvert scp" MULTI=1
+
+download_test:
+	( if [ ! -f $(SRC_NAME).tar.bz2 ]; then \
+		wget -t5 --timeout=20 --no-check-certificate -O $(SRC_NAME).tar.bz2 $(SRC_URL); \
+	fi )
+
+extract_test:
+	( if [ ! -d $(SRC_NAME) ]; then \
+		tar -xjf $(SRC_NAME).tar.bz2; \
+		cp -f $(THISDIR)/localoptions.h $(SRC_NAME)/localoptions.h; \
+	fi )
 
 config_test:
 	( if [ -f ./config_done ]; then \
@@ -23,9 +36,9 @@ config_test:
 
 configure:
 	( cd $(SRC_NAME) ; \
-	autoreconf -v; \
 	./configure \
 		--prefix=/usr \
+		--disable-harden \
 		--disable-lastlog \
 		--disable-utmp \
 		--disable-utmpx \
@@ -44,8 +57,7 @@ clean:
 	if [ -f $(SRC_NAME)/Makefile ] ; then \
 		$(MAKE) -C $(SRC_NAME) distclean ; \
 	fi ; \
-	rm -f dropbearmulti
-	rm -f config_done
+	rm -f dropbearmulti config_done
 
 romfs:
 	cp $(SRC_NAME)/dropbearmulti .
