@@ -15,7 +15,7 @@ CFLAGS := $(COPTS)
 CXXFLAGS := $(COPTS)
 
 OPENSSL_CIPHERS = no-capieng no-cms no-rfc3779 no-seed \
-  no-ec2m no-err no-threads no-idea no-rc5 no-rmd160 \
+  no-ec2m no-err no-idea no-rc5 no-rmd160 \
   no-static-engine no-md2 no-sse2 no-dso no-ts no-mdc2 \
   no-cast no-whirlpool no-sctp no-srp no-ssl2 no-ssl3 \
   no-async no-blake2 no-hw-padlock no-aria no-hw \
