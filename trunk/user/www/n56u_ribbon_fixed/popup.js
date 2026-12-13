@@ -69,7 +69,7 @@ function showLoading(seconds, flag){
 	var sheight = document.documentElement.scrollHeight;
 	var cheight = document.documentElement.clientHeight
 
-	blockmarginTop = (navigator.userAgent.indexOf("Safari")>=0)?(sheight-cheight<=0)?200:sheight-cheight+200:document.documentElement.scrollTop+200;
+	blockmarginTop = (cheight > 240) ? Math.floor((cheight - 140) / 2) : 180;
 
 	//Lock modified it for Safari4 display issue.
 	$("loadingBlock").style.marginTop = blockmarginTop+"px";
