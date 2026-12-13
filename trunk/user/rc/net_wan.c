@@ -1374,6 +1374,15 @@ wan_up(char *wan_ifname, int unit, int is_static)
 	/* di wakeup after 2 secs */
 	notify_run_detect_internet(2);
 
+#if defined(APP_SMARTDNS)
+	/* fetch SmartDNS adblock rules once WAN is up if missing */
+	if (nvram_get_int("sdns_enable") == 1 &&
+	    nvram_get_int("sdns_adblock_enable") == 1 &&
+	    !check_if_file_exist("/tmp/smartdns-adblock.conf")) {
+		doSystem("/usr/bin/smartdns.sh update_adblock_bg >/dev/null 2>&1 &");
+	}
+#endif
+
 	/* call custom user script */
 	if (check_if_file_exist(script_postw))
 		doSystem("%s %s %s %s", script_postw, "up", wan_ifname, wan_addr);
