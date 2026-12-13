@@ -1,5 +1,5 @@
-SRC_NAME = inadyn-2.8.1
-SRC_URL = https://github.com/troglobit/inadyn/releases/download/v2.8.1/inadyn-2.8.1.tar.xz
+SRC_NAME = inadyn-2.13.0
+SRC_URL = https://github.com/troglobit/inadyn/releases/download/v2.13.0/$(SRC_NAME).tar.xz
 THISDIR = $(shell pwd)
 
 all: download_test extract_test config_test

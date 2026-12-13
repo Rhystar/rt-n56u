@@ -1,0 +1,115 @@
+diff -ruN inadyn-2.13.0-orig/plugins/netassist.c inadyn-2.13.0/plugins/netassist.c
+--- inadyn-2.13.0-orig/plugins/netassist.c	1970-01-01 00:00:00.000000000 +0000
++++ inadyn-2.13.0/plugins/netassist.c	2026-12-13 03:31:14.741652512 +0000
+@@ -0,0 +1,90 @@
++/* Plugin for NetAssist IPv6 Tunnel Broker (tb.netassist.ua)
++ *
++ * Copyright (C) 2021 Padavan
++ *
++ * This program is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU General Public License
++ * as published by the Free Software Foundation; either version 2
++ * of the License, or (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, visit the Free Software Foundation
++ * website at http://www.gnu.org/licenses/gpl-2.0.html or write to the
++ * Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor,
++ * Boston, MA  02110-1301, USA.
++ */
++
++#include "plugin.h"
++
++/* tb.netassist.ua specific update request format */
++#define NETASSIST_IPV6TB_UPDATE_IP_REQUEST				\
++	"GET %s?"							\
++	"l=%s&"								\
++	"p=%s&"								\
++	"ip=%s "							\
++	"HTTP/1.0\r\n"							\
++	"Host: %s\r\n"							\
++	"User-Agent: %s\r\n\r\n"
++
++static int request  (ddns_t       *ctx,   ddns_info_t *info, ddns_alias_t *alias);
++static int response (http_trans_t *trans, ddns_info_t *info, ddns_alias_t *alias);
++
++static ddns_system_t plugin = {
++	.name         = "ipv6tb@netassist.ua",
++
++	.request      = (req_fn_t)request,
++	.response     = (rsp_fn_t)response,
++
++	.checkip_name = "ipv4.wtfismyip.com",
++	.checkip_url  = "/text",
++
++	.server_name  = "tb.netassist.ua",
++	.server_url   = "/autochangeip.php"
++};
++
++static int request(ddns_t *ctx, ddns_info_t *info, ddns_alias_t *alias)
++{
++	return snprintf(ctx->request_buf, ctx->request_buflen,
++			NETASSIST_IPV6TB_UPDATE_IP_REQUEST,
++			info->server_url,
++			info->creds.username,
++			info->creds.password,
++			alias->address,
++			info->server_name.name,
++			info->user_agent);
++}
++
++/*
++ * tb.netassist.ua specific response validation
++ * 'OK!' and 'is already registered' are the good answers.
++ */
++static int response(http_trans_t *trans, ddns_info_t *info, ddns_alias_t *alias)
++{
++	char *body = trans->rsp_body;
++
++	(void)info;
++	(void)alias;
++
++	DO(http_status_valid(trans->status));
++
++	if (strstr(body, "OK!") ||
++	    strstr(body, "already"))
++		return 0;
++
++	return RC_DDNS_RSP_NOTOK;
++}
++
++PLUGIN_INIT(plugin_init)
++{
++	plugin_register(&plugin, NETASSIST_IPV6TB_UPDATE_IP_REQUEST);
++}
++
++PLUGIN_EXIT(plugin_exit)
++{
++	plugin_unregister(&plugin);
++}
+diff -ruN inadyn-2.13.0-orig/src/Makefile.am inadyn-2.13.0/src/Makefile.am
+--- inadyn-2.13.0-orig/src/Makefile.am	2025-10-25 05:46:40.000000000 +0000
++++ inadyn-2.13.0/src/Makefile.am	2026-12-13 03:31:14.742740583 +0000
+@@ -50,4 +50,4 @@
+ 		   ../plugins/myonlineportal.c	../plugins/namecheap.c		\
+ 		   ../plugins/regfish.c		../plugins/twodns.c		\
+ 		   ../plugins/ipv64.c ../plugins/porkbun.c		\
+-		   ../plugins/domeneshop.c
++		   ../plugins/domeneshop.c		../plugins/netassist.c
+diff -ruN inadyn-2.13.0-orig/src/openssl.c inadyn-2.13.0/src/openssl.c
+--- inadyn-2.13.0-orig/src/openssl.c	2025-10-25 05:46:40.000000000 +0000
++++ inadyn-2.13.0/src/openssl.c	2026-12-13 03:31:14.743988797 +0000
+@@ -70,7 +70,7 @@
+ 	}
+ 
+ 	if (!preverify_ok) {
+-		logit(LOG_ERR, "Certificate verification error:num=%d:%s:depth=%d:%s",
++		logit(LOG_INFO, "Certificate verification error:num=%d:%s:depth=%d:%s",
+ 		      err, X509_verify_cert_error_string(err), depth, buf);
+ 		if (broken_rtc && err == X509_V_ERR_CERT_NOT_YET_VALID)
+ 			preverify_ok = 1;
