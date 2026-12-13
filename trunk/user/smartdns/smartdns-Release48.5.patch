@@ -1,0 +1,23 @@
+diff -ruN smartdns-Release48.5-orig/src/Makefile smartdns-Release48.5/src/Makefile
+--- smartdns-Release48.5-orig/src/Makefile	2026-11-18 02:32:46.000000000 +0000
++++ smartdns-Release48.5/src/Makefile	2026-12-13 07:19:06.976367306 +0000
+@@ -97,7 +97,7 @@
+ USE_ATOMIC := $(shell printf '$(HASH)include <stdint.h>\nvoid main() { uint64_t value=0;__atomic_add_fetch(&value, 1, __ATOMIC_SEQ_CST);__atomic_load_n(&value,__ATOMIC_SEQ_CST);}' | $(CC) -x c - -o /dev/null >/dev/null 2>&1 && echo -n 1 || echo -n 0)
+ ifeq ($(USE_ATOMIC), 0)
+  override CFLAGS += -DUSE_ATOMIC
+- override LDFLAGS += -latomic 
++ override LDFLAGS += $(shell $(CC) -print-file-name=libatomic.a) 
+ endif
+ 
+ override LDFLAGS += $(EXTRA_LDFLAGS)
+diff -ruN smartdns-Release48.5-orig/src/dns_server/server_udp.c smartdns-Release48.5/src/dns_server/server_udp.c
+--- smartdns-Release48.5-orig/src/dns_server/server_udp.c	2026-11-18 02:32:46.000000000 +0000
++++ smartdns-Release48.5/src/dns_server/server_udp.c	2026-12-13 07:19:06.974826135 +0000
+@@ -23,7 +23,6 @@
+ #include "server_socket.h"
+ 
+ #include <errno.h>
+-#include <linux/in.h>
+ #include <netinet/in.h>
+ #include <string.h>
+ #include <sys/epoll.h>
