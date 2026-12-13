@@ -319,12 +319,27 @@ start_dns_dhcpd(int is_ap_mode)
 		create_file(DNS_RESOLV_CONF);
 	}
 
+#if defined(APP_SMARTDNS)
+	int sdns_mode = 0;
+	int sdns_port = 6053;
+	if (!is_ap_mode && nvram_get_int("sdns_enable") == 1) {
+		int sdns_redir = nvram_get_int("sdns_redirect");
+		if (sdns_redir == 2 && (is_smartdns_run() || check_if_file_exist("/tmp/.smartdns_prepare_p53"))) {
+			sdns_mode = 2;
+		} else if (sdns_redir == 1 && is_smartdns_run()) {
+			sdns_mode = 1;
+			sdns_port = nvram_get_int("sdns_port");
+			if (sdns_port < 1 || sdns_port > 65535)
+				sdns_port = 6053;
+		}
+	}
+#endif
+
 	/* create /etc/dnsmasq.conf */
 	if (!(fp = fopen("/etc/dnsmasq.conf", "w")))
 		return errno;
 
 	fprintf(fp, "user=%s\n"
-		    "resolv-file=%s\n"
 		    "no-poll\n"
 		    "bogus-priv\n"
 		    "no-negcache\n"
@@ -332,18 +347,39 @@ start_dns_dhcpd(int is_ap_mode)
 		    "bind-dynamic\n"
 		    "interface=%s\n",
 		    SYS_USER_NOBODY,
-		    DNS_RESOLV_CONF,
 		    IFNAME_BR);
 
-	if (!is_ap_mode) {
+#if defined(APP_SMARTDNS)
+	if (sdns_mode == 1) {
+		fprintf(fp, "no-resolv\n"
+			    "server=127.0.0.1#%d\n", sdns_port);
+	} else if (sdns_mode == 0)
+#endif
+	{
+		fprintf(fp, "resolv-file=%s\n", DNS_RESOLV_CONF);
+	}
+
+	if (!is_ap_mode
+#if defined(APP_SMARTDNS)
+	    && sdns_mode != 2
+#endif
+	) {
 		/* listen DNS queries from clients of VPN server */
 		fprintf(fp, "listen-address=%s\n", ipaddr);
 	}
 
-	if (!is_ap_mode) {
+	if (!is_ap_mode
+#if defined(APP_SMARTDNS)
+	    && sdns_mode != 2
+#endif
+	) {
 		is_dns_used = 1;
 		fprintf(fp, "min-port=%d\n", 4096);
+#if defined(APP_SMARTDNS)
+		fprintf(fp, "cache-size=%d\n", (sdns_mode == 1) ? 0 : DNS_RELAY_CACHE_MAX);
+#else
 		fprintf(fp, "cache-size=%d\n", DNS_RELAY_CACHE_MAX);
+#endif
 		fprintf(fp, "dns-forward-max=%d\n", DNS_RELAY_QUERIES_MAX);
 		fprintf(fp, "addn-hosts=%s/hosts\n", storage_dir);
 		fprintf(fp, "servers-file=%s\n", DNS_SERVERS_FILE);

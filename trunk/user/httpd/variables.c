@@ -835,6 +835,52 @@
 	};
 #endif
 
+#if defined(APP_SMARTDNS)
+	struct variable variables_SmartDNSConf[] = {
+			{"sdns_enable", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_redirect", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_port", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_server_name", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_ipv6_server", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_tcp_server", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_bind_all", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_speed_check_mode", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_response_mode", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_cache_size", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_cache_persist", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_prefetch_domain", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_serve_expired", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_serve_expired_ttl", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_rr_ttl_min", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_rr_ttl_max", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_rr_ttl_reply_max", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_dualstack_ip_selection", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_dualstack_threshold", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_force_aaaa_soa", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_force_https_soa", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_mdns_lookup", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_expand_ptr", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_read_leases", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_log_level", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_audit_enable", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_second_enable", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_second_port", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_second_group", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_second_no_speed", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_second_no_cache", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_second_no_dualstack", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_second_no_rule", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_second_force_aaaa", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_adblock_enable", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_adblock_url", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdns_adblock_auto_update", "", NULL, EVM_RESTART_SMARTDNS},
+			{"sdnscfg.custom.conf", "File", NULL, EVM_RESTART_SMARTDNS},
+			{"sdnscfg.address.conf", "File", NULL, EVM_RESTART_SMARTDNS},
+			{"sdnscfg.domain_rules.conf", "File", NULL, EVM_RESTART_SMARTDNS},
+			{0,0,0,0}
+	};
+#endif
+
 #if defined(APP_SHADOWSOCKS)
 	struct variable variables_ShadowsocksConf[] = {
 			{"ss_enable","",NULL, EVM_RESTART_SHADOWSOCKS},
@@ -985,6 +1031,9 @@
 #if defined(APP_SHADOWSOCKS)
 		{"ShadowsocksConf",		variables_ShadowsocksConf},
 #endif
+#if defined(APP_SMARTDNS)
+		{"SmartDNSConf",		variables_SmartDNSConf},
+#endif
 		{"LANGUAGE",			variables_Language},
 		{0,0}
 	};
@@ -1063,6 +1112,9 @@
 #endif
 #if defined(APP_DNSFORWARDER)
 		{EVM_RESTART_DNSFORWARDER,	EVT_RESTART_DNSFORWARDER,	RCN_RESTART_DNSFORWARDER, 0},
+#endif
+#if defined(APP_SMARTDNS)
+		{EVM_RESTART_SMARTDNS,		EVT_RESTART_SMARTDNS,		RCN_RESTART_SMARTDNS, 0},
 #endif
 #if defined(APP_SHADOWSOCKS)
 		{EVM_RESTART_SHADOWSOCKS,	EVT_RESTART_SHADOWSOCKS,	RCN_RESTART_SHADOWSOCKS,  0},

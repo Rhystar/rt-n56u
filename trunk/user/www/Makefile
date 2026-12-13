@@ -199,6 +199,13 @@ ifneq ($(CONFIG_FIRMWARE_INCLUDE_SHADOWSOCKS),y)
 	rm -f $(INSTALLDIR)/www/Shadowsocks_action.asp
 	rm -f $(INSTALLDIR)/www/Shadowsocks_log.asp
 endif
+ifneq ($(CONFIG_FIRMWARE_INCLUDE_SMARTDNS),y)
+	rm -f $(INSTALLDIR)/www/SmartDNS.asp
+	rm -f $(INSTALLDIR)/www/SmartDNS_servers.asp
+	rm -f $(INSTALLDIR)/www/SmartDNS_rules.asp
+	rm -f $(INSTALLDIR)/www/SmartDNS_log.asp
+	rm -f $(INSTALLDIR)/www/SmartDNS_action.asp
+endif
 
 clean:
 	@echo "Clean www romfs"

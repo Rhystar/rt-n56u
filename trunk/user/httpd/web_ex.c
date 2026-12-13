@@ -714,6 +714,13 @@ ej_dump(int eid, webs_t wp, int argc, char **argv)
 		snprintf(filename, sizeof(filename), "%s/%s", STORAGE_OVPNCLI_DIR, file+8);
 	else if (strncmp(file, "dnsmasq.", 8)==0)
 		snprintf(filename, sizeof(filename), "%s/%s", STORAGE_DNSMASQ_DIR, file+8);
+#if defined(APP_SMARTDNS)
+	else if (strncmp(file, "sdnscfg.", 8)==0) {
+		if (access(STORAGE_SMARTDNS_DIR, F_OK) != 0)
+			doSystem("/usr/bin/smartdns.sh init_storage");
+		snprintf(filename, sizeof(filename), "%s/%s", STORAGE_SMARTDNS_DIR, file+8);
+	}
+#endif
 	else if (strncmp(file, "scripts.", 8)==0)
 		snprintf(filename, sizeof(filename), "%s/%s", STORAGE_SCRIPTS_DIR, file+8);
 	else if (strncmp(file, "crontab.", 8)==0)
@@ -914,6 +921,13 @@ validate_asp_apply(webs_t wp, int sid)
 					restart_needed_bits |= event_mask;
 			} else if (!strncmp(v->name, "ovpncli.", 8)) {
 				if (write_textarea_to_file(value, STORAGE_OVPNCLI_DIR, file_name))
+					restart_needed_bits |= event_mask;
+			}
+#endif
+#if defined(APP_SMARTDNS)
+			else if (!strncmp(v->name, "sdnscfg.", 8)) {
+				mkdir(STORAGE_SMARTDNS_DIR, 0755);
+				if (write_textarea_to_file(value, STORAGE_SMARTDNS_DIR, file_name))
 					restart_needed_bits |= event_mask;
 			}
 #endif
@@ -2054,6 +2068,209 @@ static int dnsforwarder_status_hook(int eid, webs_t wp, int argc, char **argv)
 }
 #endif
 
+#if defined(APP_SMARTDNS)
+static void websWriteJsStr(webs_t wp, const char *s)
+{
+	const unsigned char *p = (const unsigned char *)(s ? s : "");
+	websWrite(wp, "\"");
+	while (*p) {
+		if (*p == '\"' || *p == '\\')
+			websWrite(wp, "\\%c", *p);
+		else if (*p == '\n')
+			websWrite(wp, "\\n");
+		else if (*p == '\r')
+			;
+		else if (*p >= 0x20)
+			websWrite(wp, "%c", *p);
+		p++;
+	}
+	websWrite(wp, "\"");
+}
+
+static int smartdns_status_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	int running = pids("smartdns") ? 1 : 0;
+	int pid = 0;
+	FILE *fp = fopen("/var/run/smartdns.pid", "r");
+	if (fp) {
+		if (fscanf(fp, "%d", &pid) != 1)
+			pid = 0;
+		fclose(fp);
+	}
+	if (!running)
+		pid = 0;
+	websWrite(wp, "function smartdns_status() { return %d;}\n", running);
+	websWrite(wp, "function smartdns_pid() { return %d;}\n", pid);
+	websWrite(wp, "function smartdns_version() { return \"Release48.5\";}\n");
+	{
+		char ab_state[32] = "none";
+		char ab_count[32] = "0";
+		char ab_time[64] = "";
+		char ab_msg[128] = "";
+		FILE *mfp = fopen("/tmp/smartdns-adblock.meta", "r");
+		if (mfp) {
+			char line[192];
+			while (fgets(line, sizeof(line), mfp)) {
+				char *nl = strpbrk(line, "\r\n");
+				if (nl) *nl = '\0';
+				if (!strncmp(line, "state=", 6))
+					snprintf(ab_state, sizeof(ab_state), "%s", line + 6);
+				else if (!strncmp(line, "count=", 6))
+					snprintf(ab_count, sizeof(ab_count), "%s", line + 6);
+				else if (!strncmp(line, "time=", 5))
+					snprintf(ab_time, sizeof(ab_time), "%s", line + 5);
+				else if (!strncmp(line, "msg=", 4))
+					snprintf(ab_msg, sizeof(ab_msg), "%s", line + 4);
+			}
+			fclose(mfp);
+		}
+		if (!strcmp(ab_state, "ok") && access("/tmp/smartdns-adblock.conf", F_OK) != 0)
+			snprintf(ab_state, sizeof(ab_state), "none");
+		websWrite(wp, "var sdns_adblock = {state:");
+		websWriteJsStr(wp, ab_state);
+		websWrite(wp, ",count:");
+		websWriteJsStr(wp, ab_count);
+		websWrite(wp, ",time:");
+		websWriteJsStr(wp, ab_time);
+		websWrite(wp, ",msg:");
+		websWriteJsStr(wp, ab_msg);
+		websWrite(wp, "};\n");
+	}
+	return 0;
+}
+
+static int smartdns_servers_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	int i, num = nvram_get_int("sdns_srv_num_x");
+	char key[40];
+	if (num < 0) num = 0;
+	if (num > 32) num = 32;
+	websWrite(wp, "var sdns_servers = [\n");
+	for (i = 0; i < num; i++) {
+		websWrite(wp, "  {en:");
+		snprintf(key, sizeof(key), "sdns_srv_enable_x%d", i);
+		websWriteJsStr(wp, nvram_safe_get(key));
+		websWrite(wp, ",name:");
+		snprintf(key, sizeof(key), "sdns_srv_name_x%d", i);
+		websWriteJsStr(wp, nvram_safe_get(key));
+		websWrite(wp, ",type:");
+		snprintf(key, sizeof(key), "sdns_srv_type_x%d", i);
+		websWriteJsStr(wp, nvram_safe_get(key));
+		websWrite(wp, ",addr:");
+		snprintf(key, sizeof(key), "sdns_srv_addr_x%d", i);
+		websWriteJsStr(wp, nvram_safe_get(key));
+		websWrite(wp, ",port:");
+		snprintf(key, sizeof(key), "sdns_srv_port_x%d", i);
+		websWriteJsStr(wp, nvram_safe_get(key));
+		websWrite(wp, ",group:");
+		snprintf(key, sizeof(key), "sdns_srv_group_x%d", i);
+		websWriteJsStr(wp, nvram_safe_get(key));
+		websWrite(wp, ",flags:");
+		snprintf(key, sizeof(key), "sdns_srv_flags_x%d", i);
+		websWriteJsStr(wp, nvram_safe_get(key));
+		websWrite(wp, ",args:");
+		snprintf(key, sizeof(key), "sdns_srv_args_x%d", i);
+		websWriteJsStr(wp, nvram_safe_get(key));
+		websWrite(wp, "}%s\n", (i + 1 < num) ? "," : "");
+	}
+	websWrite(wp, "];\n");
+	return 0;
+}
+
+static int smartdns_action_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	int needed_seconds = 3;
+	char *act = websGetVar(wp, "sdns_action", "");
+	char *next_page = websGetVar(wp, "next_page", "/SmartDNS.asp");
+
+	if (!strcmp(act, "restart")) {
+		notify_rc(RCN_RESTART_SMARTDNS);
+	} else if (!strcmp(act, "flush_cache")) {
+		doSystem("/usr/bin/smartdns.sh flush_cache");
+		needed_seconds = 2;
+	} else if (!strcmp(act, "clear_log")) {
+		doSystem("/usr/bin/smartdns.sh clear_log");
+		needed_seconds = 1;
+	} else if (!strcmp(act, "reset_servers")) {
+		doSystem("/usr/bin/smartdns.sh reset_servers");
+		notify_rc(RCN_RESTART_SMARTDNS);
+	} else if (!strcmp(act, "update_adblock")) {
+		char *u = websGetVar(wp, "sdns_adblock_url", "");
+		char *en = websGetVar(wp, "sdns_adblock_enable", "");
+		char *au = websGetVar(wp, "sdns_adblock_auto_update", "");
+		int changed = 0;
+		if (u && *u && strcmp(nvram_safe_get("sdns_adblock_url"), u)) {
+			nvram_set("sdns_adblock_url", u);
+			changed = 1;
+		}
+		if (en && (*en == '0' || *en == '1') && strcmp(nvram_safe_get("sdns_adblock_enable"), en)) {
+			nvram_set("sdns_adblock_enable", en);
+			changed = 1;
+		}
+		if (au && *au && strcmp(nvram_safe_get("sdns_adblock_auto_update"), au)) {
+			nvram_set("sdns_adblock_auto_update", au);
+			changed = 1;
+		}
+		if (changed)
+			nvram_commit();
+		doSystem("/usr/bin/smartdns.sh update_adblock_now >/dev/null 2>&1 &");
+		needed_seconds = 1;
+	} else if (!strcmp(act, "clear_adblock")) {
+		doSystem("/usr/bin/smartdns.sh clear_adblock");
+		if (nvram_get_int("sdns_enable") == 1)
+			notify_rc(RCN_RESTART_SMARTDNS);
+		needed_seconds = 2;
+	} else if (!strcmp(act, "save_servers")) {
+		int old_num = nvram_get_int("sdns_srv_num_x");
+		int new_num = atoi(websGetVar(wp, "sdns_srv_num_x", "0"));
+		int i;
+		char key[40], numbuf[16];
+		if (new_num < 0) new_num = 0;
+		if (new_num > 32) new_num = 32;
+		if (old_num < 0) old_num = 0;
+		if (old_num > 64) old_num = 64;
+
+		snprintf(numbuf, sizeof(numbuf), "%d", new_num);
+		nvram_set("sdns_srv_num_x", numbuf);
+
+		for (i = 0; i < new_num; i++) {
+			const char *fields[] = {
+				"sdns_srv_enable_x", "sdns_srv_name_x", "sdns_srv_type_x",
+				"sdns_srv_addr_x", "sdns_srv_port_x", "sdns_srv_group_x",
+				"sdns_srv_flags_x", "sdns_srv_args_x", NULL
+			};
+			int f;
+			for (f = 0; fields[f]; f++) {
+				snprintf(key, sizeof(key), "%s%d", fields[f], i);
+				nvram_set(key, websGetVar(wp, key, ""));
+			}
+		}
+		for (i = new_num; i < old_num; i++) {
+			const char *fields[] = {
+				"sdns_srv_enable_x", "sdns_srv_name_x", "sdns_srv_type_x",
+				"sdns_srv_addr_x", "sdns_srv_port_x", "sdns_srv_group_x",
+				"sdns_srv_flags_x", "sdns_srv_args_x", NULL
+			};
+			int f;
+			for (f = 0; fields[f]; f++) {
+				snprintf(key, sizeof(key), "%s%d", fields[f], i);
+				nvram_unset(key);
+			}
+		}
+		nvram_commit();
+		notify_rc(RCN_RESTART_SMARTDNS);
+	}
+
+	if (strcmp(next_page, "/SmartDNS.asp") &&
+	    strcmp(next_page, "/SmartDNS_servers.asp") &&
+	    strcmp(next_page, "/SmartDNS_rules.asp") &&
+	    strcmp(next_page, "/SmartDNS_log.asp"))
+		next_page = "/SmartDNS.asp";
+	websWrite(wp, "<script>var redirect_url = \"%s\"; restart_needed_time(%d);</script>\n", next_page, needed_seconds);
+	return 0;
+}
+#endif
+
 static int
 ej_detect_internet_hook(int eid, webs_t wp, int argc, char **argv)
 {
@@ -2243,6 +2460,11 @@ ej_firmware_caps_hook(int eid, webs_t wp, int argc, char **argv)
 #else
 	int found_app_dnsforwarder = 0;
 #endif
+#if defined(APP_SMARTDNS)
+	int found_app_smartdns = 1;
+#else
+	int found_app_smartdns = 0;
+#endif
 #if defined(APP_XUPNPD)
 	int found_app_xupnpd = 1;
 #else
@@ -2415,7 +2637,8 @@ ej_firmware_caps_hook(int eid, webs_t wp, int argc, char **argv)
 		"function found_app_dnsforwarder() { return %d;}\n"
 		"function found_app_shadowsocks() { return %d;}\n"
 		"function found_app_xupnpd() { return %d;}\n"
-		"function found_app_mentohust() { return %d;}\n",
+		"function found_app_mentohust() { return %d;}\n"
+		"function found_app_smartdns() { return %d;}\n",
 		found_utl_hdparm,
 		found_app_ovpn,
 		found_app_dlna,
@@ -2437,7 +2660,8 @@ ej_firmware_caps_hook(int eid, webs_t wp, int argc, char **argv)
 		found_app_dnsforwarder,
 		found_app_shadowsocks,
 		found_app_xupnpd,
-		found_app_mentohust
+		found_app_mentohust,
+		found_app_smartdns
 	);
 
 	websWrite(wp,
@@ -4145,6 +4369,11 @@ struct ej_handler ej_handlers[] =
 #endif
 #if defined (APP_DNSFORWARDER)
 	{ "dnsforwarder_status", dnsforwarder_status_hook},
+#endif
+#if defined (APP_SMARTDNS)
+	{ "smartdns_status", smartdns_status_hook},
+	{ "smartdns_servers", smartdns_servers_hook},
+	{ "smartdns_action", smartdns_action_hook},
 #endif
 	{ "openssl_util_hook", openssl_util_hook},
 	{ "openvpn_srv_cert_hook", openvpn_srv_cert_hook},
