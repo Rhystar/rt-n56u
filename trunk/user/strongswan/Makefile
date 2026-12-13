@@ -1,5 +1,5 @@
-SRC_NAME=strongswan-5.6.0
-URL_PATH=https://download.strongswan.org/$(SRC_NAME).tar.bz2
+SRC_NAME=strongswan-5.9.14
+URL_PATH=https://github.com/strongswan/strongswan/releases/download/5.9.14/$(SRC_NAME).tar.bz2
 
 CFLAGS += -ffunction-sections -fdata-sections
 LDFLAGS += -Wl,--gc-sections,-L$(STAGEDIR)/lib,-rpath-link=$(THISDIR)/$(SRC_NAME)/src/libtls/.libs -lcrypto
