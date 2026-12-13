@@ -1,5 +1,5 @@
-SRC_NAME=libpcap-1.9.1
-SRC_URL=http://www.tcpdump.org/release/$(SRC_NAME).tar.gz
+SRC_NAME=libpcap-1.10.7
+SRC_URL=https://www.tcpdump.org/release/$(SRC_NAME).tar.gz
 
 all: download_test extract_test config_test
 	$(MAKE) -j$(HOST_NCPU) -C $(SRC_NAME)
