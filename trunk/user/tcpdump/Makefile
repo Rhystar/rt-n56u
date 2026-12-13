@@ -1,7 +1,7 @@
-SRC_NAME=tcpdump-4.9.2
+SRC_NAME=tcpdump-4.99.7
 SRC_URL=https://www.tcpdump.org/release/$(SRC_NAME).tar.gz
 
-CFLAGS += -Os -ffunction-sections -fdata-sections -fvisibility=hidden -DTCPDUMP_MINI
+CFLAGS += -Os -ffunction-sections -fdata-sections -fvisibility=hidden
 LDFLAGS += -Wl,--gc-sections
 
 all: download_test extract_test config_test build
@@ -14,7 +14,6 @@ download_test:
 extract_test:
 	( if [ ! -d $(SRC_NAME) ]; then \
 		tar zxf $(SRC_NAME).tar.gz; \
-		patch -d $(SRC_NAME) -p1 -i ../100-tcpdump_mini.patch; \
 	fi )
 
 config_test:
@@ -43,7 +42,7 @@ configure:
 	)
 
 build:
-	$(MAKE) -j$(HOST_NCPU) -C $(SRC_NAME) TCPDUMP_MINI=1
+	$(MAKE) -j$(HOST_NCPU) -C $(SRC_NAME)
 
 clean:
 	rm -f config_done
